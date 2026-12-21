@@ -12,8 +12,51 @@
 const $=id=>document.getElementById(id);
 let THREE;
 try{ THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js'); }catch(e){$('start').textContent='Не загрузился Three.js';$('notice').textContent='Обнови страницу и проверь интернет.';throw e}
+function softwareRenderer(){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+ if(!ctx)throw Error('2D canvas unavailable');
+ let width,height;
+ return {domElement:canvas,capabilities:{getMaxAnisotropy:()=>1},setPixelRatio(){},setClearColor(){},
+ setSize(w,h){width=w;height=h;canvas.width=Math.min(w,1200);canvas.height=Math.round(h*canvas.width/w)},
+ setAnimationLoop(fn){const loop=t=>{fn(t);requestAnimationFrame(loop)};requestAnimationFrame(loop)},
+ render(world,camera){
+ world.updateMatrixWorld(true);const view=camera.matrixWorldInverse,draws=[],camPos=camera.position;
+ const p=(a,m)=>new THREE.Vector3(...a).applyMatrix4(m).applyMatrix4(view);
+ function shape(points,color,decor=0){
+  const poly=[],n=points.length,near=-.052;
+  for(let i=0;i<n;i++){const a=points[i],b=points[(i+1)%n],ia=a.z<near,ib=b.z<near;if(ia)poly.push(a);if(ia!==ib)poly.push(a.clone().lerp(b,(near-a.z)/(b.z-a.z)))}
+  if(poly.length<3)return;const d=poly.reduce((sum,a)=>sum+a.z,0)/poly.length;draws.push({poly,d,color,decor});
+ }
+ function shell(o){
+ const g=o.geometry.parameters,m=o.matrixWorld;if(!g||!o.visible)return;
+ const f=o.userData.face;
+ if(f){
+  const normal=new THREE.Vector3(0,0,1).transformDirection(m);
+  if(normal.dot(camPos.clone().sub(o.position))<=0)return;
+  for(let j=0;j<f.ny;j++)for(let i=0;i<f.nx;i++){const x=(i/f.nx-.5)*g.width,X=x+g.width/f.nx,y=(.5-j/f.ny)*g.height,Y=y-g.height/f.ny;const s=f.data[j*f.nx+i];shape([[x,Y,0],[X,Y,0],[X,y,0],[x,y,0]].map(a=>p(a,m)),cols[s],s===0?1:0)}
+  return;
+ }
+ const col=o.material.emissiveIntensity>1?o.material.emissive:o.material.color;if(!col)return;
+ const shade=k=>'#'+col.clone().multiplyScalar(k).getHexString();
+ if(g.width&&g.height&&g.depth){const x=g.width/2,y=g.height/2,z=g.depth/2;
+ const vs=[[-x,-y,-z],[x,-y,-z],[x,y,-z],[-x,y,-z],[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]].map(a=>p(a,m));
+ if(g.height===.008)return;
+ for(const [ids,k] of [[[0,1,2,3],.65],[[4,7,6,5],.76],[[0,3,7,4],.82],[[1,5,6,2],.70],[[3,2,6,7],1.13],[[0,4,5,1],.60]])shape(ids.map(i=>vs[i]),shade(k));
+ }else if(g.radiusTop!==undefined){const N=12,y=g.height/2,ring=(r,h)=>Array.from({length:N},(_,i)=>p([r*Math.cos(i*2*Math.PI/N),h,r*Math.sin(i*2*Math.PI/N)],m)),v=ring(g.radiusTop,y),b=ring(g.radiusBottom,-y);for(let i=0;i<N;i++){const j=(i+1)%N;shape([v[i],b[i],b[j],v[j]],shade(.73+.24*Math.cos(i*.52)))}shape(v,shade(1.13));shape(b,shade(.66));
+ }else if(o.geometry.type==='ExtrudeGeometry'){const a=o.geometry.attributes.position,seen=[];for(let i=0;i<a.count;i+=3){const q=[];for(let j=i;j<i+3;j++)q.push(p([a.getX(j),a.getY(j),a.getZ(j)],m));shape(q,shade(.89))}}
+ }
+ world.traverseVisible(o=>{if(o.isMesh)shell(o)});
+ const W=canvas.width,H=canvas.height,fy=H/(2*Math.tan(camera.fov*Math.PI/360));
+ const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#5b635b');sky.addColorStop(1,'#b3a28c');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ for(const d of draws.sort((a,b)=>a.d-b.d)){
+  const q=d.poly.map(a=>[W/2-a.x*fy/a.z,H/2+a.y*fy/a.z]);if(q.every(a=>a[0]<0)||q.every(a=>a[0]>W)||q.every(a=>a[1]<0)||q.every(a=>a[1]>H))continue;
+  ctx.beginPath();q.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=d.color;ctx.fill();
+  if(d.decor){ctx.strokeStyle='#55473044';ctx.lineWidth=1;ctx.stroke();const mid=q.reduce(([x,y],p)=>[x+p[0]/q.length,y+p[1]/q.length],[0,0]);if(q.length===4&&Math.abs(q[1][0]-q[0][0])>7&&Math.abs(q[2][1]-q[1][1])>9){ctx.beginPath();ctx.ellipse(mid[0],mid[1],1.3,3,.4,0,Math.PI*2);ctx.strokeStyle='#f9d99d88';ctx.stroke()}}
+ }
+ }};
+}
 let renderer;
-try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){$('start').textContent='WebGL недоступен';throw e}
+try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){renderer=softwareRenderer();document.body.dataset.renderer='canvas'}
 renderer.setPixelRatio(Math.min(1.7,devicePixelRatio));renderer.setClearColor(0xa6a7a5);renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.prepend(renderer.domElement);
 const cvs=renderer.domElement,scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(63,1,.04,45);
 scene.add(cam);cam.rotation.order='YXZ';
