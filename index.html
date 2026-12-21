@@ -1,0 +1,124 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Малярная смена</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#171c1b;color:#f6f1e7;font:16px system-ui;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none}header,section,footer,aside{position:fixed;z-index:2}header{top:18px;left:18px;background:#1a2222ed;padding:14px 18px;border:1px solid #ffffff36;border-radius:12px;width:min(365px,calc(100% - 36px));pointer-events:none}h1{font-size:27px;margin:2px 0 7px;line-height:1}.tag{color:#ffc579;font-weight:700;font-size:14px}.sub{color:#cecfca;font-size:14px}progress{width:100%;height:13px;accent-color:#ffc579}#stage{margin-top:8px;font-weight:700}#aim{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:13px;height:13px;border:2px solid white;border-radius:50%;pointer-events:none;box-shadow:0 0 5px #000}.hit{border-color:#ffb95e!important}button,select{background:#242d2b;color:#fff;border:1px solid #ffffff50;border-radius:8px;font:inherit;padding:9px 12px;cursor:pointer}button.active,#start,#work{background:#ffc579;color:#201b13;font-weight:700}button:disabled{opacity:.42;cursor:default}#bar{bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;max-width:96vw;overflow:auto;padding:6px;border-radius:10px;background:#121a19d9;white-space:nowrap}#modal{z-index:5;inset:0;display:grid;place-items:center;background:#101b1bc4;backdrop-filter:blur(4px)}#modal[hidden],#end[hidden]{display:none}.card{width:min(510px,92vw);background:#212b29;border:1px solid #ffffff48;border-radius:16px;padding:24px;line-height:1.55}.card h2{font-size:33px;line-height:1.12;margin:9px 0}#rooms{top:18px;right:18px;display:grid;gap:5px;text-align:right}#rooms small{color:#fff;text-shadow:0 1px 5px black}#end{top:50%;left:50%;transform:translate(-50%,-50%);z-index:4}#touch{display:none;position:fixed;bottom:72px;left:12px;right:12px;justify-content:space-between;align-items:end;pointer-events:none}#touch button{pointer-events:auto;touch-action:none}#touch div{display:grid;grid-template-columns:repeat(3,43px);gap:3px}#touch button{min-height:44px;padding:6px}#notice{position:fixed;bottom:82px;left:50%;transform:translateX(-50%);background:#19221ddd;padding:7px 12px;border-radius:7px;max-width:90vw;text-align:center;pointer-events:none}.dim{opacity:.8}@media(pointer:coarse){#touch{display:flex}#notice{bottom:157px}}@media(max-width:680px){header{top:8px;left:8px;width:min(300px,calc(100vw - 16px));padding:9px 11px}h1{font-size:21px}#rooms{top:130px;right:8px}#bar{width:96vw}#bar button{font-size:14px}}
+</style>
+<body><header><div class="tag">ОБЪЕКТ 01 · 100 М²</div><h1>Малярная смена</h1><div id="stage">Подготовка заказа</div><progress id="progress" max="100" value="0"></progress><div class="sub" id="score"></div></header>
+<aside id="rooms"><label for="room"><small>Быстрый переход</small></label><select id="room"><option>Гостиная</option><option>Кухня</option><option>Спальня</option><option>Кабинет</option></select></aside>
+<div id="aim"></div><div id="notice" role="status">Загрузка 3D…</div><footer id="bar" aria-label="Инструменты"></footer>
+<aside id="touch"><div><span></span><button data-key="KeyW" aria-label="Вперёд">↑</button><span></span><button data-key="KeyA" aria-label="Налево">←</button><button data-key="KeyS" aria-label="Назад">↓</button><button data-key="KeyD" aria-label="Направо">→</button></div><button id="work">Работать</button></aside>
+<section id="modal"><div class="card"><div class="tag">ПЕРВЫЙ ЗАКАЗ</div><h2>Дом под покраску</h2><p>Четыре комнаты, старые обои и семь этапов работы. Стены меняются прямо под инструментом. Закончи этап во всех комнатах, прежде чем браться за следующий.</p><p class="sub">ПК: WASD, мышь, удерживай левую кнопку. Если захват мыши недоступен, тяни сцену правой кнопкой и работай левой. Телефон: проведи по сцене, чтобы осмотреться, и удерживай «Работать».</p><button id="start" disabled>Загрузка…</button></div></section>
+<section class="card" id="end" hidden><div class="tag">ЗАКАЗ СДАН</div><h2>Стены готовы</h2><p>Все четыре комнаты прошли семь этапов. Цвет нанесён на все рабочие поверхности.</p><button id="again">Начать заново</button></section>
+<script type="module">
+const $=id=>document.getElementById(id);
+let THREE;
+try{ THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js'); }catch(e){$('start').textContent='Не загрузился Three.js';$('notice').textContent='Обнови страницу и проверь интернет.';throw e}
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){$('start').textContent='WebGL недоступен';throw e}
+renderer.setPixelRatio(Math.min(1.7,devicePixelRatio));renderer.setClearColor(0xa6a7a5);renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.prepend(renderer.domElement);
+const cvs=renderer.domElement,scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(63,1,.04,45);
+scene.add(cam);cam.rotation.order='YXZ';
+scene.add(new THREE.HemisphereLight(0xfff1d8,0x829589,2));
+const ray=new THREE.Raycaster(), v=new THREE.Vector2(), cells=[], bounds=[], surfaces=[];
+const cols=['#9c8363','#a3998c','#ab9f8c','#d1beb0','#e4dacb','#f2e8d8','#e6e2d2','#729889'];
+const names=['Снять обои','Первый грунт','Стартовая шпаклёвка','Финишная шпаклёвка','Шлифовка','Повторный грунт','Покраска'];
+const tools=['Скребок','Валик · грунт','Широкий шпатель','Финишный шпатель','Шлифовальный блок','Валик · грунт','Валик · краска'];
+const starts=[[3,3],[8,3],[3,8],[8,8]], H=2.65;
+let level=0, remaining=0, done=new Uint32Array(7), held=false, dragging=false, started=false, yaw=0,pitch=0, beat=0,tick=0;
+const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const wallBody=mat(0xb9a894),wood=mat(0x725744),cream=mat(0xdacdbb),dark=mat(0x29302e),steel=mat(0xaab5ba,.34,.7);
+function mesh(geo,material,x,y,z,parent=scene){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);parent.add(m);return m}
+function box(x,y,z,w,h,d,m,parent){return mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z,parent)}
+function cyl(x,y,z,t,b,h,m,parent,n=24){return mesh(new THREE.CylinderGeometry(t,b,h,n),m,x,y,z,parent)}
+function surface(axis,k,a,b,sign,y=0,h=H){
+ const l=b-a, nx=Math.max(2,Math.round(l/.39)), ny=Math.max(1,Math.round(h/.34)), canvas=document.createElement('canvas');
+ canvas.width=nx*32;canvas.height=ny*32;
+ const c=canvas.getContext('2d'), texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ const obj=mesh(new THREE.PlaneGeometry(l,h),new THREE.MeshStandardMaterial({map:texture,roughness:.94}),axis==='x'?k:(a+b)/2,y+h/2,axis==='x'?(a+b)/2:k);
+ obj.rotation.y=axis==='x'?sign*Math.PI/2:(sign>0?0:Math.PI);
+ const face={obj,nx,ny,c,texture,data:new Uint8Array(nx*ny),seed:surfaces.length};obj.userData.face=face;surfaces.push(obj);
+ for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){draw(face,i,j);cells.push([face,i,j])}
+}
+function noise(n){const k=Math.sin(n*127.1+4.3)*43758.5453;return k-Math.floor(k)}
+function draw(f,i,j){const id=j*f.nx+i,s=f.data[id],x=i*32,y=j*32,c=f.c; c.save();c.beginPath();c.rect(x,y,32,32);c.clip();c.fillStyle=cols[s];c.fillRect(x,y,32,32);
+ for(let n=0;n<45;n++){const q=f.seed*1531+id*251+n*3;c.fillStyle=n%2?'rgba(26,20,16,.10)':'rgba(255,245,226,.13)';c.fillRect(x+32*noise(q),y+32*noise(q+1),1+5*noise(q+2),1+2*noise(q+3))}
+ if(s===0){c.strokeStyle='#705d4677';c.lineWidth=1;c.beginPath();c.moveTo(x+2,y);c.lineTo(x+2,y+32);c.stroke();c.strokeStyle='#ebc98d88';c.beginPath();c.ellipse(x+16,y+16,4,10,.5,0,Math.PI*2);c.stroke();if(noise(id+f.seed*41)>.93){c.fillStyle='#594b3baa';c.fillRect(x+3,y+22,21,3)}}
+ if(s===3||s===4){c.strokeStyle='#f8eed166';c.beginPath();c.moveTo(x,y+24);c.quadraticCurveTo(x+12,y+4,x+32,y+13);c.stroke()}
+ c.restore();f.texture.needsUpdate=true;
+}
+function wall(axis,k,a,b,signs,y=0,h=H,block=true){const d=.13;if(axis==='x'){box(k,y+h/2,(a+b)/2,d,h,b-a,wallBody);if(block)bounds.push([k-d/2,k+d/2,a,b]);}else{box((a+b)/2,y+h/2,k,b-a,h,d,wallBody);if(block)bounds.push([a,b,k-d/2,k+d/2])}for(const sign of signs)surface(axis,k+sign*.067,a,b,sign,y,h)}
+function doorway(axis,k,a,b,door){wall(axis,k,a,door,[-1,1]);wall(axis,k,door+1.1,b,[-1,1]);wall(axis,k,door,door+1.1,[-1,1],2.08,H-2.08,false);
+ for(const d of [0,1.1])if(axis==='x')box(k,1.04,door+d,.20,2.08,.055,wood);else box(door+d,1.04,k,.055,2.08,.20,wood);
+ if(axis==='x')box(k,2.08,door+.55,.20,.07,1.17,wood);else box(door+.55,2.08,k,1.17,.07,.20,wood)
+}
+function windowWall(k,a,b,w0,w1,sign){wall('z',k,a,w0,[sign]);wall('z',k,w1,b,[sign]);wall('z',k,w0,w1,[sign],0,.87);wall('z',k,w0,w1,[sign],2.2,.45,false);bounds.push([w0,w1,k-.07,k+.07]);
+ box((w0+w1)/2,1.535,k,w1-w0,1.33,.038,new THREE.MeshStandardMaterial({color:0x9ec2c4,emissive:0x87a9ac,emissiveIntensity:.75,roughness:.24}));
+ for(const x of [w0,(w0+w1)/2,w1])box(x,1.535,k,.055,1.36,.15,cream);
+ for(const y of [.87,1.54,2.2])box((w0+w1)/2,y,k,w1-w0+.05,.05,.15,cream);
+ box((w0+w1)/2,.85,k,w1-w0+.2,.06,.36,cream);
+}
+wall('x',0,0,10,[1]);wall('x',10,0,10,[-1]);windowWall(0,0,6,1.2,3.8,1);windowWall(0,6,10,7,9,1);windowWall(10,0,6,1.8,4.4,-1);windowWall(10,6,10,7,9,-1);
+doorway('x',6,0,6,2.1);doorway('x',6,6,10,7);doorway('z',6,0,6,3.5);doorway('z',6,6,10,8);
+box(5,-.06,5,10,.12,10,wood);box(5,H+.05,5,10,.10,10,cream);
+for(let r=0;r<40;r++){for(let j=0;j<4;j++){let i=j*2.7+(r%3)*.52-1.05,off=Math.max(i,0),end=Math.min(i+2.67,10);if(end>off)box((off+end)/2,.004,r*.25+.125,end-off,.008,.246,mat(new THREE.Color().setHSL(.083,.24,.31+.11*noise(r*5+j))))}}
+const lampMat=new THREE.MeshStandardMaterial({color:0xffe6b5,emissive:0xffd898,emissiveIntensity:2});
+for(const [x,z] of starts){cyl(x,2.56,z,.27,.25,.13,dark);cyl(x,2.477,z,.205,.205,.028,lampMat);const p=new THREE.PointLight(0xffe6bf,18,8,2);p.position.set(x,2.33,z);scene.add(p)}
+function bucket(x,z){cyl(x,.16,z,.18,.135,.32,mat(0xc5c5b7));cyl(x,.322,z,.185,.185,.033,mat(0x474d45));cyl(x,.342,z,.168,.168,.01,mat(0xcdd1bf));const t=mesh(new THREE.TorusGeometry(.181,.008,8,24,Math.PI),steel,x,.31,z);t.rotation.y=Math.PI/4}
+bucket(1.2,1.4);bucket(1.59,1.43);bucket(8.7,8.85);
+const orange=mat(0xe98b3e), grip=mat(0x343936), white=mat(0xe9ddd0);
+const rack=box(.7,.57,4.4,.94,.055,.46,wood);for(const x of [.29,1.11])for(const z of [4.23,4.57])box(x,.28,z,.055,.56,.05,steel);
+box(.7,.62,4.4,.42,.045,.30,dark);box(.7,.648,4.4,.32,.022,.22,cream);
+const rig=new THREE.Group();cam.add(rig);
+function model(i){const g=new THREE.Group();rig.add(g);
+ if([1,5,6].includes(i)){const roll=cyl(0,.17,0,.063,.063,.31,i===6?mat(0x759d88):white,g);roll.rotation.z=Math.PI/2;
+ for(let a=0;a<8;a++){const angle=a*Math.PI/4;const ridge=box(0,.17+Math.cos(angle)*.062,Math.sin(angle)*.062,.295,.009,.009,i===6?mat(0x8fb29c):cream,g);ridge.rotation.x=angle}
+ let arm=cyl(.173,.084,0,.013,.013,.17,steel,g);arm.rotation.z=.12;box(.1,.005,0,.157,.023,.024,steel,g);cyl(.019,-.088,0,.033,.039,.18,orange,g);
+ }else if(i===4){box(0,.08,0,.254,.104,.082,orange,g);box(0,.08,-.053,.258,.108,.022,grip,g);box(0,-.013,.003,.10,.079,.065,grip,g);
+ }else{const sh=new THREE.Shape(), w=i===0?.12:.2;sh.moveTo(-w,.18);sh.lineTo(w,.18);sh.lineTo(.048,.014);sh.lineTo(-.048,.014);sh.closePath();mesh(new THREE.ExtrudeGeometry(sh,{depth:.012,bevelEnabled:false}),steel,0,0,0,g);box(0,.014,.017,.106,.036,.048,steel,g);cyl(0,-.075,.02,.031,.042,.16,i===0?orange:grip,g)}
+ g.visible=i===0;return g;
+}
+const models=names.map((_,i)=>model(i));
+function go(i){const [x,z]=starts[i];cam.position.set(x,1.57,z);yaw=0;pitch=.03;$('room').selectedIndex=i}
+function resize(){const w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.updateProjectionMatrix();renderer.setSize(w,h,false)}window.addEventListener('resize',resize);resize();go(0);
+const keys=new Set(), map={ArrowUp:'KeyW',ArrowLeft:'KeyA',ArrowDown:'KeyS',ArrowRight:'KeyD'};
+window.addEventListener('keydown',e=>{if(e.target.matches('select,button'))return;const k=map[e.code]||e.code;if(['KeyW','KeyS','KeyA','KeyD'].includes(k)){keys.add(k);e.preventDefault()}});
+window.addEventListener('keyup',e=>keys.delete(map[e.code]||e.code));
+window.addEventListener('blur',()=>{keys.clear();held=dragging=false});
+const look=(dx,dy)=>{yaw-=dx*.0034;pitch=Math.max(-1.26,Math.min(1.26,pitch-dy*.0034))};
+const locked=()=>document.pointerLockElement===cvs;
+cvs.oncontextmenu=e=>e.preventDefault();
+cvs.addEventListener('pointerdown',e=>{if(!started||level>=7)return;if(e.pointerType==='touch'||e.button===2){dragging=true;cvs.setPointerCapture(e.pointerId)}else if(e.button===0){held=true;if(!locked())cvs.setPointerCapture(e.pointerId)}});
+window.addEventListener('pointermove',e=>{if(locked()||dragging)look(e.movementX,e.movementY);if(!locked()&&!dragging&&e.pointerType==='mouse')v.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)});
+for(const type of ['pointerup','pointercancel'])window.addEventListener(type,()=>{dragging=held=false});
+for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onlostpointercapture=()=>keys.delete(b.dataset.key)}
+$('work').onpointerdown=e=>{e.preventDefault();$('work').setPointerCapture(e.pointerId);held=true};$('work').onlostpointercapture=()=>{held=false};
+$('room').onchange=e=>{go(e.target.selectedIndex);e.target.blur()};
+$('start').textContent='Принять заказ';$('start').disabled=false;
+$('start').onclick=()=>{started=true;$('modal').hidden=true;if(matchMedia('(pointer:fine)').matches){try{Promise.resolve(cvs.requestPointerLock()).catch(()=>{})}catch{}}};
+$('again').onclick=()=>{if(confirm('Сбросить прогресс этого заказа?')){try{localStorage.removeItem('paint-job-v1')}catch{}location.reload()}};
+function save(){try{localStorage.setItem('paint-job-v1',JSON.stringify(surfaces.map(s=>Array.from(s.userData.face.data))))}catch{}}
+function restore(){try{const data=JSON.parse(localStorage.getItem('paint-job-v1'));if(!Array.isArray(data)||data.length!==surfaces.length||!data.every((a,k)=>Array.isArray(a)&&a.length===surfaces[k].userData.face.data.length&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=7)))return;
+ for(let k=0;k<data.length;k++){const f=surfaces[k].userData.face;f.data.set(data[k]);for(let j=0;j<f.ny;j++) for(let i=0;i<f.nx;i++){const n=f.data[j*f.nx+i];for(let z=0;z<n;z++)done[z]++;if(n)draw(f,i,j)}}
+ }catch{}}
+restore();while(level<7&&done[level]===cells.length)level++;
+function hud(){const live=level<7;remaining=live?cells.length-done[level]:0;const percent=live?Math.floor(done[level]/cells.length*100):100;$('stage').textContent=live?(level+1)+' / 7 · '+names[level]:'Все этапы завершены';$('progress').value=percent;$('score').textContent=live?percent+'% · осталось участков: '+remaining:'100% · четыре комнаты';
+ $('bar').replaceChildren(...tools.map((label,i)=>{const b=document.createElement('button');b.textContent=label;b.disabled=i!==level;b.classList.toggle('active',i===level);b.onclick=()=>{$('notice').textContent='Наведи инструмент на нетронутый участок стены.';b.blur()};return b}));models.forEach((g,i)=>g.visible=i===level);$('end').hidden=live;
+ $('notice').textContent=live?'Инструмент: '+tools[level]:'Готово. Дом можно сдавать.';if(!live&&locked())document.exitPointerLock();
+}
+hud();
+function can(x,z){return x>.24&&z>.24&&x<9.76&&z<9.76&&!bounds.some(([a,b,c,d])=>x>a-.17&&x<b+.17&&z>c-.17&&z<d+.17)}
+function apply(hit){const f=hit.object.userData.face,u=hit.uv,x=Math.min(f.nx-1,Math.floor(u.x*f.nx)),y=Math.min(f.ny-1,Math.floor((1-u.y)*f.ny));let changed=0;
+ for(let j=Math.max(0,y-1);j<=Math.min(y+1,f.ny-1);j++)for(let i=Math.max(0,x-1);i<=Math.min(x+1,f.nx-1);i++){if(i!==x&&j!==y&&level!==0)continue;const k=j*f.nx+i;if(f.data[k]!==level)continue;f.data[k]++;draw(f,i,j);changed++}
+ if(!changed)return;done[level]+=changed;beat=.16;save();if(done[level]===cells.length){level++;held=false;hud();return}const p=Math.floor(done[level]/cells.length*100);$('progress').value=p;$('score').textContent=p+'% · осталось участков: '+(cells.length-done[level]);
+}
+let last=performance.now();renderer.setAnimationLoop(time=>{const dt=Math.min(.05,Math.max(0,(time-last)/1000));last=time;cam.rotation.set(pitch,yaw,0,'YXZ');
+ if(started&&level<7){const f=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0),s=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),speed=dt*2.5/Math.max(1,Math.hypot(f,s));let dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed;
+ if(can(cam.position.x+dx,cam.position.z))cam.position.x+=dx;if(can(cam.position.x,cam.position.z+dz))cam.position.z+=dz;
+ const room=cam.position.z<6?(cam.position.x<6?0:1):(cam.position.x<6?2:3);if($('room').selectedIndex!==room)$('room').selectedIndex=room;
+ cam.updateMatrixWorld();ray.setFromCamera(locked()||matchMedia('(pointer:coarse)').matches?new THREE.Vector2():v,cam);
+ const hit=ray.intersectObjects(surfaces,false)[0];const inRange=hit&&hit.distance<=3.35;$('aim').classList.toggle('hit',!!inRange);
+ if(held&&time-tick>75){tick=time;if(inRange)apply(hit);else $('notice').textContent='Подойди ближе к стене.'}
+ if(inRange&&!held)$('notice').textContent='Удерживай инструмент и веди по стене.';
+ beat=Math.max(0,beat-dt);rig.position.set(.32,-.235+Math.sin(time*.008)*beat*.14,-.59);rig.rotation.set(-.19+beat*.55,-.24,-.23+beat*.3);
+ }renderer.render(scene,cam);
+});
+</script></body></html>
