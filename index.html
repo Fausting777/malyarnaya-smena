@@ -1,167 +1,91 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Малярная смена</title>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Шесть игровых замков, мастерская и инструменты, которые открываются по мере прохождения."><title>Тихий щелчок · Симулятор отмычек</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#171c1b;color:#f6f1e7;font:16px system-ui;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none}header,section,footer,aside{position:fixed;z-index:2}header{top:18px;left:18px;background:#1a2222ed;padding:14px 18px;border:1px solid #ffffff36;border-radius:12px;width:min(365px,calc(100% - 36px));pointer-events:none}h1{font-size:27px;margin:2px 0 7px;line-height:1}.tag{color:#ffc579;font-weight:700;font-size:14px}.sub{color:#cecfca;font-size:14px}progress{width:100%;height:13px;accent-color:#ffc579}#stage{margin-top:8px;font-weight:700}#aim{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:13px;height:13px;border:2px solid white;border-radius:50%;pointer-events:none;box-shadow:0 0 5px #000}.hit{border-color:#ffb95e!important}button,select{background:#242d2b;color:#fff;border:1px solid #ffffff50;border-radius:8px;font:inherit;padding:9px 12px;cursor:pointer}button.active,#start,#work{background:#ffc579;color:#201b13;font-weight:700}button:disabled{opacity:.42;cursor:default}#bar{bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;max-width:96vw;overflow:auto;padding:6px;border-radius:10px;background:#121a19d9;white-space:nowrap}#modal{z-index:5;inset:0;display:grid;place-items:center;background:#101b1bc4;backdrop-filter:blur(4px)}#modal[hidden],#end[hidden]{display:none}.card{width:min(510px,92vw);background:#212b29;border:1px solid #ffffff48;border-radius:16px;padding:24px;line-height:1.55}.card h2{font-size:33px;line-height:1.12;margin:9px 0}#rooms{top:18px;right:18px;display:grid;gap:5px;text-align:right}#rooms small{color:#fff;text-shadow:0 1px 5px black}#end{top:50%;left:50%;transform:translate(-50%,-50%);z-index:4}#touch{display:none;position:fixed;bottom:72px;left:12px;right:12px;justify-content:space-between;align-items:end;pointer-events:none}#touch button{pointer-events:auto;touch-action:none}#touch div{display:grid;grid-template-columns:repeat(3,43px);gap:3px}#touch button{min-height:44px;padding:6px}#notice{position:fixed;bottom:82px;left:50%;transform:translateX(-50%);background:#19221ddd;padding:7px 12px;border-radius:7px;max-width:90vw;text-align:center;pointer-events:none}.dim{opacity:.8}@media(pointer:coarse){#touch{display:flex}#notice{bottom:157px}}@media(max-width:680px){header{top:8px;left:8px;width:min(300px,calc(100vw - 16px));padding:9px 11px}h1{font-size:21px}#rooms{top:130px;right:8px}#bar{width:96vw}#bar button{font-size:14px}}
-</style>
-<body><header><div class="tag">ОБЪЕКТ 01 · 100 М²</div><h1>Малярная смена</h1><div id="stage">Подготовка заказа</div><progress id="progress" max="100" value="0"></progress><div class="sub" id="score"></div></header>
-<aside id="rooms"><label for="room"><small>Быстрый переход</small></label><select id="room"><option>Гостиная</option><option>Кухня</option><option>Спальня</option><option>Кабинет</option></select></aside>
-<div id="aim"></div><div id="notice" role="status">Загрузка 3D…</div><footer id="bar" aria-label="Инструменты"></footer>
-<aside id="touch"><div><span></span><button data-key="KeyW" aria-label="Вперёд">↑</button><span></span><button data-key="KeyA" aria-label="Налево">←</button><button data-key="KeyS" aria-label="Назад">↓</button><button data-key="KeyD" aria-label="Направо">→</button></div><button id="work">Работать</button></aside>
-<section id="modal"><div class="card"><div class="tag">ПЕРВЫЙ ЗАКАЗ</div><h2>Дом под покраску</h2><p>Четыре комнаты, старые обои и семь этапов работы. Стены меняются прямо под инструментом. Закончи этап во всех комнатах, прежде чем браться за следующий.</p><p class="sub">ПК: WASD, мышь, удерживай левую кнопку. Если захват мыши недоступен, тяни сцену правой кнопкой и работай левой. Телефон: проведи по сцене, чтобы осмотреться, и удерживай «Работать».</p><button id="start" disabled>Загрузка…</button></div></section>
-<section class="card" id="end" hidden><div class="tag">ЗАКАЗ СДАН</div><h2>Стены готовы</h2><p>Все четыре комнаты прошли семь этапов. Цвет нанесён на все рабочие поверхности.</p><button id="again">Начать заново</button></section>
-<script type="module">
+:root{color-scheme:dark;--base:#171a18;--panel:#202420;--line:#3a4038;--light:#f3eee1;--mute:#aaa99b;--accent:#f1bf73;--good:#a7d6a5}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 30% 0,#30342a,#171a18 65%);color:var(--light);font:16px/1.48 system-ui,sans-serif;min-height:100vh}button,input{font:inherit}button{color:inherit;cursor:pointer}button:disabled{cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}main{max-width:1180px;margin:auto;padding:28px 24px}header{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:20px}h1,h2,p{margin:0}h1{font-size:clamp(35px,6.1vw,69px);line-height:.98;font-weight:840;letter-spacing:-.07em;margin:8px 0 11px}h2{font-size:22px;letter-spacing:-.03em}.label{font-size:13px;font-weight:750;letter-spacing:.13em;color:var(--accent);text-transform:uppercase}.muted{color:var(--mute)}.chip{background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 12px;white-space:nowrap}.layout{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(295px,1fr);gap:13px}.stage,.controls{border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden}.stage{position:relative;background:radial-gradient(ellipse at 55% 40%,#4c493b,#25271f 55%,#191e19);min-height:430px;display:grid;align-content:center;justify-items:center}.stage-head{position:absolute;inset:15px 16px auto;display:flex;justify-content:space-between;align-items:center;gap:6px;z-index:1}.lock-state{padding:4px 8px;border:1px solid #e8ddb245;border-radius:4px;color:#e3ddc5;font-size:13px}.stage svg{width:100%;max-height:440px;display:block;touch-action:pan-y}.stage-foot{width:100%;padding:0 16px 13px;color:#d0ccbb;font-size:14px;display:flex;justify-content:space-between}.controls{padding:18px;display:flex;flex-direction:column;gap:13px}.tool{display:flex;justify-content:space-between;align-items:start;gap:6px}.tool strong{color:var(--accent);font-weight:770}.micro{font-size:14px;color:var(--mute)}.pins{display:flex;gap:5px}.pins button{flex:1;background:#1a1f19;border:1px solid var(--line);border-radius:6px;padding:7px 0;font-weight:700;min-height:39px}.pins button.on{border-color:var(--accent);color:var(--accent)}.pins button.set{color:var(--good);background:#253127;border-color:#587456}.meter{height:8px;background:#141813;border-radius:9px;overflow:hidden}.meter span{display:block;width:0%;height:100%;background:#cbb183;transition:width .12s,background .13s}.sl{display:grid;gap:4px}.sl label{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#dddbcb}input[type=range]{width:100%;height:24px;margin:0;accent-color:var(--accent);cursor:pointer}.actions{display:flex;gap:7px}.main,.alt{padding:9px 13px;border-radius:7px;min-height:44px;font-weight:750}.main{flex:1;background:var(--accent);border:1px solid #ffdc9b;color:#271c0c}.alt{background:#242923;border:1px solid var(--line)}.actions button:disabled{opacity:.42}.message{border-top:1px solid var(--line);padding-top:10px;min-height:56px;color:#e9e0ca;font-size:14px}.message.good{color:var(--good)}.message.bad{color:#f4af96}.levels{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:13px 0}.levels button{text-align:left;background:#20251f;border:1px solid var(--line);border-radius:7px;padding:8px 9px;min-height:59px;font-size:14px}.levels button b{display:block;color:var(--accent);font-size:12px;letter-spacing:.08em}.levels button.current{border-color:#b68449;background:#32291e}.levels button:disabled{color:#84857a}.levels button:disabled b{color:#84857a}footer{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute)}footer a{color:inherit}kbd{border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+@media(max-width:770px){main{padding:15px 12px}header{margin-bottom:12px}.layout{grid-template-columns:1fr}.stage{min-height:280px}.stage svg{max-height:295px}.levels{grid-template-columns:repeat(3,1fr)}.controls{padding:12px}.stage-foot{padding-bottom:8px}footer{flex-direction:column}}
+@media(max-width:390px){.chip{white-space:normal}.tool{flex-wrap:wrap}.stage svg{max-height:250px}.stage{min-height:252px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body><main><header><div><div class="label">Мастерская · учебные замки</div><h1>Тихий щелчок</h1><p class="muted">Шесть замков. От скрепки до точного инструмента.</p></div><button id="sound" class="chip" aria-pressed="false">Звук: выкл.</button></header>
+<div class="layout"><section class="stage" aria-label="Игровая модель замка"><div class="stage-head"><span class="label" id="number"></span><span class="lock-state" id="lockState">Закрыт</span></div>
+<svg viewBox="0 0 640 420" role="img" aria-label="Разрез игрового механизма с фиксаторами, цилиндром и инструментом">
+<defs><linearGradient id="housing" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#aa9474"/><stop offset=".29" stop-color="#66553e"/><stop offset=".61" stop-color="#997c51"/><stop offset="1" stop-color="#3c3023"/></linearGradient><linearGradient id="inside" x2="0" y2="1"><stop stop-color="#101410"/><stop offset="1" stop-color="#37352b"/></linearGradient><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#f6e1af"/><stop offset=".2" stop-color="#a69165"/><stop offset=".51" stop-color="#75603e"/><stop offset=".78" stop-color="#d6b985"/><stop offset="1" stop-color="#53412a"/></linearGradient><linearGradient id="steel" x2="0" y2="1"><stop stop-color="#e2e8de"/><stop offset=".43" stop-color="#929d94"/><stop offset=".52" stop-color="#65736d"/><stop offset="1" stop-color="#b9c9b9"/></linearGradient><radialGradient id="dial"><stop stop-color="#baa67f"/><stop offset=".68" stop-color="#796443"/><stop offset=".88" stop-color="#4f412c"/><stop offset="1" stop-color="#bea27a"/></radialGradient><pattern id="brushed" width="6" height="4" patternUnits="userSpaceOnUse"><path d="M0 1H5M3 3H6" stroke="#fff1d2" stroke-opacity=".14" stroke-width=".5"/></pattern><filter id="shadow" x="-35%" y="-35%" width="170%" height="180%"><feDropShadow dx="0" dy="13" stdDeviation="12" flood-opacity=".61"/></filter><pattern id="table" width="91" height="19" patternUnits="userSpaceOnUse"><path d="M0 3H38m21 0h19M14 11H88M0 17H14m20 0h20" stroke="#817960" stroke-width=".5" stroke-opacity=".22"/></pattern></defs>
+<rect width="640" height="420" fill="url(#table)"/>
+<ellipse cx="319" cy="331" rx="270" ry="33" fill="#141712" opacity=".66"/>
+<g filter="url(#shadow)"><path d="M134 98H493L536 122V277L493 302H134L106 280V121Z" fill="#4a3e2e" stroke="#282720" stroke-width="2"/><rect x="106" y="98" width="387" height="202" rx="23" fill="url(#housing)" stroke="#d3bb89" stroke-width="1.3"/><rect x="108" y="99" width="385" height="199" rx="22" fill="url(#brushed)"/><rect x="133" y="118" width="331" height="162" rx="14" fill="url(#inside)" stroke="#4f442e" stroke-width="4"/><path d="M138 130H456M138 268H454" stroke="#ae9668" stroke-opacity=".4"/><path d="M136 222H460" stroke="#887650" stroke-width="2.5"/><path d="M137 225H459" stroke="#151a16" stroke-width="3"/><g id="fix"></g></g>
+<g><circle cx="495" cy="201" r="80" fill="#362d22" stroke="#827154" stroke-width="2"/><circle cx="500" cy="199" r="74" fill="url(#dial)" stroke="#cab48a" stroke-width="1.4"/><circle cx="500" cy="199" r="65" fill="url(#brushed)" stroke="#54462e" stroke-width="3"/><path d="M500 134V144m57 55h8m-65 55v10m-64-65h9m8-47 7 8m80-8-7 8m8 79-7-8m-81 9 7-8" stroke="#d5bb8c" stroke-width="2" opacity=".84"/><g id="dialCore"><circle cx="500" cy="199" r="49" fill="#4a4231" stroke="#d6c49d" stroke-width="2.3"/><circle cx="500" cy="199" r="42" fill="url(#dial)" stroke="#3b3426"/><path d="M497 168h10v13l7 7-10 8v29l-7 8-7-9v-29l-6-7 13-7z" fill="#141714" stroke="#d8c398" stroke-width="1.6"/><path d="M500 155v9" stroke="#eee0bf" stroke-width="2"/></g></g>
+<g id="pick" filter="url(#shadow)"><path d="M70 241H215l44-9 13-12 7 2-7 16-52 15H70Z" fill="url(#steel)" stroke="#343e38" stroke-width="1.5"/><rect x="33" y="237" width="99" height="22" rx="7" fill="#a16b41" id="handle" stroke="#45352a" stroke-width="2"/><path d="M47 242h73m-73 12h73" stroke="#ffe0a6" stroke-opacity=".35"/><circle cx="43" cy="248" r="2" fill="#e1caa0"/><circle cx="123" cy="248" r="2" fill="#e1caa0"/></g>
+<g opacity=".63" fill="#ddcea9" font-size="12" font-family="system-ui"><text x="116" y="328">РАЗРЕЗ МЕХАНИЗМА</text><text x="482" y="328">КОЛЬЦО</text></g></svg>
+<div class="stage-foot"><span id="counter"></span><span id="stats"></span></div></section>
+<section class="controls" aria-label="Панель управления"><div class="tool"><div><h2 id="lockName"></h2><p class="micro" id="brief"></p></div><strong id="tool"></strong></div>
+<div><div class="micro" style="margin-bottom:5px">Фиксаторы</div><div class="pins" id="pins"></div></div>
+<div class="sl"><label for="lift">Подъём <output id="liftV"></output></label><input id="lift" type="range" min="0" max="100" value="0"></div>
+<div class="sl"><label for="pressure">Давление <output id="pressureV"></output></label><input id="pressure" type="range" min="0" max="100" value="0"></div>
+<div><div class="micro" id="signalText">Отклик механизма</div><div class="meter" aria-hidden="true"><span id="signal"></span></div></div>
+<div class="actions"><button id="action" class="main">Зафиксировать</button><button id="turn" class="alt" disabled>Открыть</button><button id="reset" class="alt" title="Сбросить текущий замок" aria-label="Сбросить текущий замок">↺</button></div>
+<div class="message" id="message" role="status" aria-live="polite"></div></section></div>
+<nav id="levels" class="levels" aria-label="Уровни"></nav>
+<footer><span><kbd>←</kbd> <kbd>→</kbd> фиксатор · <kbd>↑</kbd> <kbd>↓</kbd> подъём · <kbd>Enter</kbd> применить</span><span>Игровая модель, не инструкция. <a href="https://github.com/Fausting777/malyarnaya-smena">Исходники</a></span></footer>
+</main>
+<script id="logic">
+const LEVELS=[
+ {name:'Учебный замок',short:'Учебный',tool:'Скрепка',hue:'#a16b41',pins:[28,61],order:[0,1],p:42,pr:25,tol:13,step:5,signal:true,tip:'Подбери подъём и давление. Зелёный отклик значит, что фиксатор готов.'},
+ {name:'Ящик верстака',short:'Ящик',tool:'Короткий крючок',hue:'#bd773e',pins:[45,72,24],order:[1,0,2],p:48,pr:18,tol:10,step:4,signal:true,tip:'Начинай с фиксатора, который даёт отклик. Порядок уже не по номерам.'},
+ {name:'Старый шкаф',short:'Шкаф',tool:'Тонкий крючок',hue:'#68836d',pins:[33,64,78,43],order:[2,0,3,1],p:53,pr:13,tol:8,step:3,signal:true,tip:'Держи давление ближе к середине. Зона подъёма уже меньше.'},
+ {name:'Цилиндр мастерской',short:'Цилиндр',tool:'Глубокий крючок',hue:'#637c91',pins:[68,31,76,45,57],order:[3,1,4,0,2],p:58,pr:10,tol:7,step:2,signal:true,tip:'Слишком сильное давление сбрасывает последний фиксатор.'},
+ {name:'Двойной контур',short:'Контур',tool:'Точная рукоять',hue:'#895d70',pins:[58,27,73,36,81,48],order:[4,0,2,5,1,3],p:61,pr:8,tol:5,step:1,signal:true,tip:'Ориентируйся на шкалу: точного числового значения игра не подскажет.'},
+ {name:'Мастерская · финал',short:'Финал',tool:'Ювелирный крючок',hue:'#b09555',pins:[35,70,53,79,26,63,45],order:[5,1,6,0,3,2,4],p:64,pr:6,tol:4,step:1,signal:false,tip:'Зелёной подсветки нет. Ищи самый сильный отклик и проверяй небольшими шагами.'}
+];
+class LockGame{
+ constructor(level=0){this.l=LEVELS[level];this.level=level;this.active=0;this.set=[];this.lift=0;this.pressure=level===0?42:50;this.attempts=0;this.open=false}
+ select(i){if(Number.isInteger(i)&&i>=0&&i<this.l.pins.length){this.active=i;this.lift=0}}
+ read(){const l=this.l,slot=l.order[this.set.length],da=Math.abs(this.lift-l.pins[this.active]),dp=Math.abs(this.pressure-l.p);
+ const bind=this.active===slot,ready=bind&&da<=l.tol&&dp<=l.pr;
+ const signal=this.set.includes(this.active)?0:bind?Math.round(Math.max(19,100-da*1.35-dp*.82)):6+((this.active*3+this.level)%7);
+ return {ready,signal,bind,da,dp,all:this.set.length===l.pins.length}}
+ apply(){const s=this.read(),l=this.l;if(this.open||s.all||this.set.includes(this.active))return 'idle';this.attempts++;
+ if(this.pressure>l.p+l.pr&&this.level>=3&&this.set.length){this.set.pop();return 'slip'}
+ if(s.ready){this.set.push(this.active);return this.read().all?'complete':'set'}
+ if(!s.bind)return 'wrong'; if(s.dp>l.pr)return this.pressure>l.p?'hard':'soft';return this.lift>l.pins[this.active]?'high':'low';}
+ turn(){if(this.read().all&&!this.open){this.open=true;return true}return false}
+}
+</script>
+<script>
 const $=id=>document.getElementById(id);
-let THREE;
-try{ THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js'); }catch(e){$('start').textContent='Не загрузился Three.js';$('notice').textContent='Обнови страницу и проверь интернет.';throw e}
-function softwareRenderer(){
- const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
- if(!ctx)throw Error('2D canvas unavailable');
- let width,height;
- return {domElement:canvas,capabilities:{getMaxAnisotropy:()=>1},setPixelRatio(){},setClearColor(){},
- setSize(w,h){width=w;height=h;canvas.width=Math.min(w,1200);canvas.height=Math.round(h*canvas.width/w)},
- setAnimationLoop(fn){const loop=t=>{fn(t);requestAnimationFrame(loop)};requestAnimationFrame(loop)},
- render(world,camera){
- world.updateMatrixWorld(true);const view=camera.matrixWorldInverse,draws=[],camPos=camera.position;
- const p=(a,m)=>new THREE.Vector3(...a).applyMatrix4(m).applyMatrix4(view);
- function shape(points,color,decor=0){
-  const poly=[],n=points.length,near=-.052;
-  for(let i=0;i<n;i++){const a=points[i],b=points[(i+1)%n],ia=a.z<near,ib=b.z<near;if(ia)poly.push(a);if(ia!==ib)poly.push(a.clone().lerp(b,(near-a.z)/(b.z-a.z)))}
-  if(poly.length<3)return;const d=poly.reduce((sum,a)=>sum+a.z,0)/poly.length;draws.push({poly,d,color,decor});
- }
- function shell(o){
- const g=o.geometry.parameters,m=o.matrixWorld;if(!g||!o.visible)return;
- const f=o.userData.face;
- if(f){
-  const normal=new THREE.Vector3(0,0,1).transformDirection(m);
-  if(normal.dot(camPos.clone().sub(o.position))<=0)return;
-  for(let j=0;j<f.ny;j++)for(let i=0;i<f.nx;i++){const x=(i/f.nx-.5)*g.width,X=x+g.width/f.nx,y=(.5-j/f.ny)*g.height,Y=y-g.height/f.ny;const s=f.data[j*f.nx+i];shape([[x,Y,0],[X,Y,0],[X,y,0],[x,y,0]].map(a=>p(a,m)),cols[s],s===0?1:0)}
-  return;
- }
- const col=o.material.emissiveIntensity>1?o.material.emissive:o.material.color;if(!col)return;
- const shade=k=>'#'+col.clone().multiplyScalar(k).getHexString();
- if(g.width&&g.height&&g.depth){const x=g.width/2,y=g.height/2,z=g.depth/2;
- const vs=[[-x,-y,-z],[x,-y,-z],[x,y,-z],[-x,y,-z],[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]].map(a=>p(a,m));
- if(g.height===.008)return;
- for(const [ids,k] of [[[0,1,2,3],.65],[[4,7,6,5],.76],[[0,3,7,4],.82],[[1,5,6,2],.70],[[3,2,6,7],1.13],[[0,4,5,1],.60]])shape(ids.map(i=>vs[i]),shade(k));
- }else if(g.radiusTop!==undefined){const N=12,y=g.height/2,ring=(r,h)=>Array.from({length:N},(_,i)=>p([r*Math.cos(i*2*Math.PI/N),h,r*Math.sin(i*2*Math.PI/N)],m)),v=ring(g.radiusTop,y),b=ring(g.radiusBottom,-y);for(let i=0;i<N;i++){const j=(i+1)%N;shape([v[i],b[i],b[j],v[j]],shade(.73+.24*Math.cos(i*.52)))}shape(v,shade(1.13));shape(b,shade(.66));
- }else if(o.geometry.type==='ExtrudeGeometry'){const a=o.geometry.attributes.position,seen=[];for(let i=0;i<a.count;i+=3){const q=[];for(let j=i;j<i+3;j++)q.push(p([a.getX(j),a.getY(j),a.getZ(j)],m));shape(q,shade(.89))}}
- }
- world.traverseVisible(o=>{if(o.isMesh)shell(o)});
- const W=canvas.width,H=canvas.height,fy=H/(2*Math.tan(camera.fov*Math.PI/360));
- const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#5b635b');sky.addColorStop(1,'#b3a28c');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
- for(const d of draws.sort((a,b)=>a.d-b.d)){
-  const q=d.poly.map(a=>[W/2-a.x*fy/a.z,H/2+a.y*fy/a.z]);if(q.every(a=>a[0]<0)||q.every(a=>a[0]>W)||q.every(a=>a[1]<0)||q.every(a=>a[1]>H))continue;
-  ctx.beginPath();q.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=d.color;ctx.fill();
-  if(d.decor){ctx.strokeStyle='#55473044';ctx.lineWidth=1;ctx.stroke();const mid=q.reduce(([x,y],p)=>[x+p[0]/q.length,y+p[1]/q.length],[0,0]);if(q.length===4&&Math.abs(q[1][0]-q[0][0])>7&&Math.abs(q[2][1]-q[1][1])>9){ctx.beginPath();ctx.ellipse(mid[0],mid[1],1.3,3,.4,0,Math.PI*2);ctx.strokeStyle='#f9d99d88';ctx.stroke()}}
- }
- }};
+const esc=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+let unlocked=0,mute=true,audio,g=new LockGame();
+try{let k=Number(localStorage.getItem('quiet-click-unlocked'));if(Number.isFinite(k))unlocked=esc(Math.floor(k),0,LEVELS.length-1)}catch{}
+const report={idle:'Этот фиксатор уже на месте.',slip:'Слишком резко: последний фиксатор сорвался.',complete:'Все фиксаторы на месте. Поверни цилиндр кнопкой «Открыть».',set:'Щёлк. Фиксатор на месте.',wrong:'Здесь почти нет отклика. Проверь другой фиксатор.',hard:'Давление слишком сильное.',soft:'Давление слишком слабое.',high:'Инструмент поднят слишком высоко.',low:'Подъёма пока не хватает.'};
+function beep(good){if(mute)return;try{audio??=new AudioContext();audio.resume().catch(()=>{});let o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;o.type=good?'triangle':'sine';o.frequency.setValueAtTime(good?670:180,t);o.frequency.exponentialRampToValueAtTime(good?380:100,t+.12);v.gain.setValueAtTime(.08,t);v.gain.exponentialRampToValueAtTime(.001,t+.13);o.connect(v).connect(audio.destination);o.start();o.stop(t+.14)}catch{}}
+function msg(text,kind=''){$('message').textContent=text;$('message').className='message '+kind}
+function choose(i){if(i>unlocked||i<0)return;g=new LockGame(i);msg(g.l.tip);render(true)}
+function draw(){const l=g.l,n=l.pins.length,start=173,w=242,dx=n===1?0:w/(n-1),sel=start+g.active*dx;
+ $('fix').innerHTML=l.pins.map((_,i)=>{const x=start+i*dx,ok=g.set.includes(i),on=i===g.active,k=ok?24:on?g.lift*.46:0;
+ const sy=133,hy=188-k/2, bottom=217-k;
+ return '<g><rect x="'+(x-12)+'" y="126" width="24" height="128" rx="7" fill="#1a1e18" stroke="'+(ok?'#8faf83':on?'#e7b770':'#6d6651')+'" stroke-opacity="'+(on||ok?'1':'.62')+'"/><path d="M'+x+' '+sy+' l-6 5 12 5 -12 5 12 5 -12 5 12 5 -6 6 V'+Math.max(168,hy)+'" fill="none" stroke="#bdbba2" stroke-width="1.7"/><rect x="'+(x-7)+'" y="'+hy+'" width="14" height="29" rx="3" fill="url(#metal)" stroke="#6b5736"/><rect x="'+(x-7)+'" y="'+bottom+'" width="14" height="22" rx="4" fill="'+(ok?'#8dbf84':'url(#metal)')+'"/><text x="'+x+'" y="271" text-anchor="middle" fill="'+(on?'#f4cb8a':'#c3ba9e')+'" font-family="system-ui" font-size="12">'+(ok?'✓':i+1)+'</text></g>';}).join('');
+ $('pick').setAttribute('transform','translate('+(sel-265)+' '+(-g.lift*.39)+') rotate('+(-g.pressure*.15)+' 268 230)');
+ $('handle').setAttribute('fill',l.hue);$('dialCore').setAttribute('transform','rotate('+(g.open?82:g.pressure*.12)+' 500 199)');
 }
-let renderer;
-try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){renderer=softwareRenderer();document.body.dataset.renderer='canvas'}
-renderer.setPixelRatio(Math.min(1.7,devicePixelRatio));renderer.setClearColor(0xa6a7a5);renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.prepend(renderer.domElement);
-const cvs=renderer.domElement,scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(63,1,.04,45);
-scene.add(cam);cam.rotation.order='YXZ';
-scene.add(new THREE.HemisphereLight(0xfff1d8,0x829589,2));
-const ray=new THREE.Raycaster(), v=new THREE.Vector2(), cells=[], bounds=[], surfaces=[];
-const cols=['#9c8363','#a3998c','#ab9f8c','#d1beb0','#e4dacb','#f2e8d8','#e6e2d2','#729889'];
-const names=['Снять обои','Первый грунт','Стартовая шпаклёвка','Финишная шпаклёвка','Шлифовка','Повторный грунт','Покраска'];
-const tools=['Скребок','Валик · грунт','Широкий шпатель','Финишный шпатель','Шлифовальный блок','Валик · грунт','Валик · краска'];
-const starts=[[4.55,2.4],[9.42,2.4],[.88,8],[9.42,8]], H=2.65;
-let level=0, remaining=0, done=new Uint32Array(7), held=false, dragging=false, started=false, yaw=0,pitch=0, beat=0,tick=0;
-const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const wallBody=mat(0xb9a894),wood=mat(0x725744),cream=mat(0xdacdbb),dark=mat(0x29302e),steel=mat(0xaab5ba,.34,.7);
-function mesh(geo,material,x,y,z,parent=scene){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);parent.add(m);return m}
-function box(x,y,z,w,h,d,m,parent){return mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z,parent)}
-function cyl(x,y,z,t,b,h,m,parent,n=24){return mesh(new THREE.CylinderGeometry(t,b,h,n),m,x,y,z,parent)}
-function surface(axis,k,a,b,sign,y=0,h=H){
- const l=b-a, nx=Math.max(2,Math.round(l/.39)), ny=Math.max(1,Math.round(h/.34)), canvas=document.createElement('canvas');
- canvas.width=nx*32;canvas.height=ny*32;
- const c=canvas.getContext('2d'), texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
- const obj=mesh(new THREE.PlaneGeometry(l,h),new THREE.MeshStandardMaterial({map:texture,roughness:.94}),axis==='x'?k:(a+b)/2,y+h/2,axis==='x'?(a+b)/2:k);
- obj.rotation.y=axis==='x'?sign*Math.PI/2:(sign>0?0:Math.PI);
- const face={obj,nx,ny,c,texture,data:new Uint8Array(nx*ny),seed:surfaces.length};obj.userData.face=face;surfaces.push(obj);
- for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){draw(face,i,j);cells.push([face,i,j])}
+let pinLevel=-1;
+function render(rebuild=false){
+ let l=g.l,s=g.read(),c=g.set.length;
+ $('number').textContent='ЗАМОК '+String(g.level+1).padStart(2,'0')+' / '+String(LEVELS.length).padStart(2,'0');$('lockName').textContent=l.name;$('tool').textContent=l.tool;$('brief').textContent=l.pins.length+' фиксаторов · шаг инструмента '+l.step;
+ $('lockState').textContent=g.open?'Открыт':'Закрыт';$('counter').textContent='Фиксаторы: '+c+' / '+l.pins.length;$('stats').textContent='Попытки: '+g.attempts;
+ if(rebuild||pinLevel!==g.level){pinLevel=g.level;$('pins').replaceChildren(...l.pins.map((_,i)=>{const b=document.createElement('button');b.textContent=i+1;b.setAttribute('aria-label','Фиксатор '+(i+1));b.onclick=()=>{g.select(i);render()};return b}));
+ $('levels').replaceChildren(...LEVELS.map((a,i)=>{const b=document.createElement('button');b.innerHTML='<b>0'+(i+1)+(i>unlocked?' · закрыт':'')+'</b>'+a.short;b.disabled=i>unlocked;b.classList.toggle('current',i===g.level);if(i===g.level)b.setAttribute('aria-current','step');b.onclick=()=>choose(i);return b}));}
+ Array.from($('pins').children).forEach((b,i)=>{b.classList.toggle('set',g.set.includes(i));b.classList.toggle('on',i===g.active);b.setAttribute('aria-pressed',String(i===g.active))});
+ $('lift').value=g.lift;$('pressure').value=g.pressure;$('liftV').textContent=g.lift;$('pressureV').textContent=g.pressure;
+ $('signal').style.width=s.signal+'%';$('signal').style.background=s.ready&&l.signal?'var(--good)':'var(--accent)';
+ $('signalText').textContent=s.ready&&l.signal?'Отклик: готов к фиксации':s.signal>=78?'Отклик: сильный':s.signal>=35?'Отклик: средний':'Отклик: слабый';
+ $('action').disabled=g.open||s.all;$('turn').disabled=!s.all||g.open;draw();
 }
-function noise(n){const k=Math.sin(n*127.1+4.3)*43758.5453;return k-Math.floor(k)}
-function draw(f,i,j){const id=j*f.nx+i,s=f.data[id],x=i*32,y=j*32,c=f.c; c.save();c.beginPath();c.rect(x,y,32,32);c.clip();c.fillStyle=cols[s];c.fillRect(x,y,32,32);
- for(let n=0;n<45;n++){const q=f.seed*1531+id*251+n*3;c.fillStyle=n%2?'rgba(26,20,16,.10)':'rgba(255,245,226,.13)';c.fillRect(x+32*noise(q),y+32*noise(q+1),1+5*noise(q+2),1+2*noise(q+3))}
- if(s===0){c.strokeStyle='#705d4677';c.lineWidth=1;c.beginPath();c.moveTo(x+2,y);c.lineTo(x+2,y+32);c.stroke();c.strokeStyle='#ebc98d88';c.beginPath();c.ellipse(x+16,y+16,4,10,.5,0,Math.PI*2);c.stroke();if(noise(id+f.seed*41)>.93){c.fillStyle='#594b3baa';c.fillRect(x+3,y+22,21,3)}}
- if(s===3||s===4){c.strokeStyle='#f8eed166';c.beginPath();c.moveTo(x,y+24);c.quadraticCurveTo(x+12,y+4,x+32,y+13);c.stroke()}
- c.restore();f.texture.needsUpdate=true;
-}
-function wall(axis,k,a,b,signs,y=0,h=H,block=true){const d=.13;if(axis==='x'){box(k,y+h/2,(a+b)/2,d,h,b-a,wallBody);if(block)bounds.push([k-d/2,k+d/2,a,b]);}else{box((a+b)/2,y+h/2,k,b-a,h,d,wallBody);if(block)bounds.push([a,b,k-d/2,k+d/2])}for(const sign of signs)surface(axis,k+sign*.067,a,b,sign,y,h)}
-function doorway(axis,k,a,b,door){wall(axis,k,a,door,[-1,1]);wall(axis,k,door+1.1,b,[-1,1]);wall(axis,k,door,door+1.1,[-1,1],2.08,H-2.08,false);
- for(const d of [0,1.1])if(axis==='x')box(k,1.04,door+d,.20,2.08,.055,wood);else box(door+d,1.04,k,.055,2.08,.20,wood);
- if(axis==='x')box(k,2.08,door+.55,.20,.07,1.17,wood);else box(door+.55,2.08,k,1.17,.07,.20,wood)
-}
-function windowWall(k,a,b,w0,w1,sign){wall('z',k,a,w0,[sign]);wall('z',k,w1,b,[sign]);wall('z',k,w0,w1,[sign],0,.87);wall('z',k,w0,w1,[sign],2.2,.45,false);bounds.push([w0,w1,k-.07,k+.07]);
- box((w0+w1)/2,1.535,k,w1-w0,1.33,.038,new THREE.MeshStandardMaterial({color:0x9ec2c4,emissive:0x87a9ac,emissiveIntensity:.75,roughness:.24}));
- for(const x of [w0,(w0+w1)/2,w1])box(x,1.535,k,.055,1.36,.15,cream);
- for(const y of [.87,1.54,2.2])box((w0+w1)/2,y,k,w1-w0+.05,.05,.15,cream);
- box((w0+w1)/2,.85,k,w1-w0+.2,.06,.36,cream);
-}
-wall('x',0,0,10,[1]);wall('x',10,0,10,[-1]);windowWall(0,0,6,1.2,3.8,1);windowWall(0,6,10,7,9,1);windowWall(10,0,6,1.8,4.4,-1);windowWall(10,6,10,7,9,-1);
-doorway('x',6,0,6,2.1);doorway('x',6,6,10,7);doorway('z',6,0,6,3.5);doorway('z',6,6,10,8);
-box(5,-.06,5,10,.12,10,wood);box(5,H+.05,5,10,.10,10,cream);
-for(let r=0;r<40;r++){for(let j=0;j<4;j++){let i=j*2.7+(r%3)*.52-1.05,off=Math.max(i,0),end=Math.min(i+2.67,10);if(end>off)box((off+end)/2,.004,r*.25+.125,end-off,.008,.246,mat(new THREE.Color().setHSL(.083,.24,.31+.11*noise(r*5+j))))}}
-const lampMat=new THREE.MeshStandardMaterial({color:0xffe6b5,emissive:0xffd898,emissiveIntensity:2});
-for(const [x,z] of starts){cyl(x,2.56,z,.27,.25,.13,dark);cyl(x,2.477,z,.205,.205,.028,lampMat);const p=new THREE.PointLight(0xffe6bf,18,8,2);p.position.set(x,2.33,z);scene.add(p)}
-function bucket(x,z){cyl(x,.16,z,.18,.135,.32,mat(0xc5c5b7));cyl(x,.322,z,.185,.185,.033,mat(0x474d45));cyl(x,.342,z,.168,.168,.01,mat(0xcdd1bf));const t=mesh(new THREE.TorusGeometry(.181,.008,8,24,Math.PI),steel,x,.31,z);t.rotation.y=Math.PI/4}
-bucket(1.2,1.4);bucket(1.59,1.43);bucket(8.7,8.85);
-const orange=mat(0xe98b3e), grip=mat(0x343936), white=mat(0xe9ddd0);
-const rack=box(.7,.57,4.4,.94,.055,.46,wood);for(const x of [.29,1.11])for(const z of [4.23,4.57])box(x,.28,z,.055,.56,.05,steel);
-box(.7,.62,4.4,.42,.045,.30,dark);box(.7,.648,4.4,.32,.022,.22,cream);
-const rig=new THREE.Group();cam.add(rig);
-function model(i){const g=new THREE.Group();rig.add(g);
- if([1,5,6].includes(i)){const roll=cyl(0,.17,0,.063,.063,.31,i===6?mat(0x759d88):white,g);roll.rotation.z=Math.PI/2;
- for(let a=0;a<8;a++){const angle=a*Math.PI/4;const ridge=box(0,.17+Math.cos(angle)*.062,Math.sin(angle)*.062,.295,.009,.009,i===6?mat(0x8fb29c):cream,g);ridge.rotation.x=angle}
- let arm=cyl(.173,.084,0,.013,.013,.17,steel,g);arm.rotation.z=.12;box(.1,.005,0,.157,.023,.024,steel,g);cyl(.019,-.088,0,.033,.039,.18,orange,g);
- }else if(i===4){box(0,.08,0,.254,.104,.082,orange,g);box(0,.08,-.053,.258,.108,.022,grip,g);box(0,-.013,.003,.10,.079,.065,grip,g);
- }else{const sh=new THREE.Shape(), w=i===0?.12:.2;sh.moveTo(-w,.18);sh.lineTo(w,.18);sh.lineTo(.048,.014);sh.lineTo(-.048,.014);sh.closePath();mesh(new THREE.ExtrudeGeometry(sh,{depth:.012,bevelEnabled:false}),steel,0,0,0,g);box(0,.014,.017,.106,.036,.048,steel,g);cyl(0,-.075,.02,.031,.042,.16,i===0?orange:grip,g)}
- g.visible=i===0;return g;
-}
-const models=names.map((_,i)=>model(i));
-function go(i){const [x,z]=starts[i];cam.position.set(x,1.57,z);yaw=i>=2?Math.PI:0;pitch=.03;$('room').selectedIndex=i}
-function resize(){const w=innerWidth,h=innerHeight;cam.aspect=w/h;cam.updateProjectionMatrix();renderer.setSize(w,h,false)}window.addEventListener('resize',resize);resize();go(0);
-const keys=new Set(), map={ArrowUp:'KeyW',ArrowLeft:'KeyA',ArrowDown:'KeyS',ArrowRight:'KeyD'};
-window.addEventListener('keydown',e=>{if(e.target.matches('select,button'))return;const k=map[e.code]||e.code;if(['KeyW','KeyS','KeyA','KeyD'].includes(k)){keys.add(k);e.preventDefault()}});
-window.addEventListener('keyup',e=>keys.delete(map[e.code]||e.code));
-window.addEventListener('blur',()=>{keys.clear();held=dragging=false});
-const look=(dx,dy)=>{yaw-=dx*.0034;pitch=Math.max(-1.26,Math.min(1.26,pitch-dy*.0034))};
-const locked=()=>document.pointerLockElement===cvs;
-cvs.oncontextmenu=e=>e.preventDefault();
-cvs.addEventListener('pointerdown',e=>{if(!started||level>=7)return;if(e.pointerType==='touch'||e.button===2){dragging=true;cvs.setPointerCapture(e.pointerId)}else if(e.button===0){held=true;if(!locked()){v.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight);cvs.setPointerCapture(e.pointerId)}}});
-window.addEventListener('pointermove',e=>{if(locked()||dragging)look(e.movementX,e.movementY);if(!locked()&&!dragging&&e.pointerType==='mouse')v.set(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)});
-for(const type of ['pointerup','pointercancel'])window.addEventListener(type,()=>{dragging=held=false});
-for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onlostpointercapture=()=>keys.delete(b.dataset.key)}
-$('work').onpointerdown=e=>{e.preventDefault();$('work').setPointerCapture(e.pointerId);held=true};$('work').onlostpointercapture=()=>{held=false};
-$('room').onchange=e=>{go(e.target.selectedIndex);e.target.blur()};
-$('start').textContent='Принять заказ';$('start').disabled=false;
-$('start').onclick=()=>{started=true;$('modal').hidden=true;if(matchMedia('(pointer:fine)').matches){try{Promise.resolve(cvs.requestPointerLock()).catch(()=>{})}catch{}}};
-$('again').onclick=()=>{if(confirm('Сбросить прогресс этого заказа?')){try{localStorage.removeItem('paint-job-v1')}catch{}location.reload()}};
-function save(){try{localStorage.setItem('paint-job-v1',JSON.stringify(surfaces.map(s=>Array.from(s.userData.face.data))))}catch{}}
-function restore(){try{const data=JSON.parse(localStorage.getItem('paint-job-v1'));if(!Array.isArray(data)||data.length!==surfaces.length||!data.every((a,k)=>Array.isArray(a)&&a.length===surfaces[k].userData.face.data.length&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=7)))return;
- for(let k=0;k<data.length;k++){const f=surfaces[k].userData.face;f.data.set(data[k]);for(let j=0;j<f.ny;j++) for(let i=0;i<f.nx;i++){const n=f.data[j*f.nx+i];for(let z=0;z<n;z++)done[z]++;if(n)draw(f,i,j)}}
- }catch{}}
-restore();while(level<7&&done[level]===cells.length)level++;
-function hud(){const live=level<7;remaining=live?cells.length-done[level]:0;const percent=live?Math.floor(done[level]/cells.length*100):100;$('stage').textContent=live?(level+1)+' / 7 · '+names[level]:'Все этапы завершены';$('progress').value=percent;$('score').textContent=live?percent+'% · осталось участков: '+remaining:'100% · четыре комнаты';
- $('bar').replaceChildren(...tools.map((label,i)=>{const b=document.createElement('button');b.textContent=label;b.disabled=i!==level;b.classList.toggle('active',i===level);b.onclick=()=>{$('notice').textContent='Наведи инструмент на нетронутый участок стены.';b.blur()};return b}));models.forEach((g,i)=>g.visible=i===level);$('end').hidden=live;
- $('notice').textContent=live?'Инструмент: '+tools[level]:'Готово. Дом можно сдавать.';if(!live&&locked())document.exitPointerLock();
-}
-hud();
-function can(x,z){return x>.24&&z>.24&&x<9.76&&z<9.76&&!bounds.some(([a,b,c,d])=>x>a-.17&&x<b+.17&&z>c-.17&&z<d+.17)}
-function apply(hit){const f=hit.object.userData.face,u=hit.uv,x=Math.min(f.nx-1,Math.floor(u.x*f.nx)),y=Math.min(f.ny-1,Math.floor((1-u.y)*f.ny));let changed=0;
- for(let j=Math.max(0,y-1);j<=Math.min(y+1,f.ny-1);j++)for(let i=Math.max(0,x-1);i<=Math.min(x+1,f.nx-1);i++){if(i!==x&&j!==y&&level!==0)continue;const k=j*f.nx+i;if(f.data[k]!==level)continue;f.data[k]++;draw(f,i,j);changed++}
- if(!changed)return;done[level]+=changed;beat=.16;save();if(done[level]===cells.length){level++;held=false;hud();return}const p=Math.floor(done[level]/cells.length*100);$('progress').value=p;$('score').textContent=p+'% · осталось участков: '+(cells.length-done[level]);
-}
-let last=performance.now();renderer.setAnimationLoop(time=>{const dt=Math.min(.05,Math.max(0,(time-last)/1000));last=time;cam.rotation.set(pitch,yaw,0,'YXZ');
- if(started&&level<7){const f=(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0),s=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),speed=dt*2.5/Math.max(1,Math.hypot(f,s));let dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed;
- if(can(cam.position.x+dx,cam.position.z))cam.position.x+=dx;if(can(cam.position.x,cam.position.z+dz))cam.position.z+=dz;
- const room=cam.position.z<6?(cam.position.x<6?0:1):(cam.position.x<6?2:3);if($('room').selectedIndex!==room)$('room').selectedIndex=room;
- cam.updateMatrixWorld();ray.setFromCamera(locked()||matchMedia('(pointer:coarse)').matches?new THREE.Vector2():v,cam);
- const hit=ray.intersectObjects(surfaces,false)[0];const inRange=hit&&hit.distance<=3.8;$('aim').classList.toggle('hit',!!inRange);
- if(held&&time-tick>75){tick=time;if(inRange)apply(hit);else $('notice').textContent='Подойди ближе к стене.'}
- if(inRange&&!held)$('notice').textContent='Удерживай инструмент и веди по стене.';
- beat=Math.max(0,beat-dt);rig.position.set(.32,-.235+Math.sin(time*.008)*beat*.14,-.59);rig.rotation.set(-.19+beat*.55,-.24,-.23+beat*.3);
- }renderer.render(scene,cam);
-});
+$('lift').oninput=e=>{g.lift=+e.target.value;render()};
+$('pressure').oninput=e=>{g.pressure=+e.target.value;render()};
+$('action').onclick=()=>{const r=g.apply();let positive=r==='set'||r==='complete';msg(report[r],positive?'good':r==='idle'?'':'bad');if(r!=='idle')beep(positive);render()};
+$('turn').onclick=()=>{if(!g.turn())return;beep(true);if(g.level+1<LEVELS.length){unlocked=Math.max(unlocked,g.level+1);try{localStorage.setItem('quiet-click-unlocked',unlocked)}catch{}msg('Замок открыт. Доступны следующий уровень и '+LEVELS[g.level+1].tool.toLowerCase()+'.','good')}else msg('Все шесть замков открыты. Мастерская пройдена.','good');render(true)};
+$('reset').onclick=()=>choose(g.level);
+$('sound').onclick=()=>{mute=!mute;$('sound').textContent='Звук: '+(mute?'выкл.':'вкл.');$('sound').setAttribute('aria-pressed',String(!mute));if(!mute)beep(true)};
+window.addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('button,input,a'))return;switch(e.key){case'ArrowLeft':g.select((g.active+g.l.pins.length-1)%g.l.pins.length);break;case'ArrowRight':g.select((g.active+1)%g.l.pins.length);break;case'ArrowUp':g.lift=esc(g.lift+g.l.step,0,100);break;case'ArrowDown':g.lift=esc(g.lift-g.l.step,0,100);break;case'Enter':(g.read().all?$('turn'):$('action')).click();break;default:return}e.preventDefault();render()});
+choose(0);
 </script></body></html>
